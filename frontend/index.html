@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>StudyScroll — Learn like you scroll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --bg:#F3F7FE;
+    --surface:#FFFFFF;
+    --surface-soft:#E7F0FC;
+    --surface-soft-2:#D9E7FB;
+    --primary:#3D6FE0;
+    --primary-dark:#25459A;
+    --primary-light:#6E92EC;
+    --accent:#FFC857;
+    --accent-dark:#E0A62E;
+    --ink:#152238;
+    --muted:#5B7196;
+    --muted-2:#8CA0C2;
+    --success:#2FB380;
+    --danger:#E0575A;
+    --border:#DCE7F8;
+    --shadow: 0 8px 30px rgba(21,53,110,0.10);
+    --shadow-sm: 0 2px 10px rgba(21,53,110,0.08);
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --radius-sm: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+  }
+  h1,h2,h3,h4,.display{font-family:'Space Grotesk',sans-serif; letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--surface-soft-2);border-radius:10px;}
+  button{font-family:inherit;cursor:pointer;}
+  a{color:inherit;text-decoration:none;}
+  input,select,textarea{font-family:inherit;}
+
+  #root{min-height:100vh;}
+
+  .app-shell{
+    max-width:1180px;
+    margin:0 auto;
+    display:flex;
+    min-height:100vh;
+    position:relative;
+  }
+
+  /* ---------- Sidebar (desktop) ---------- */
+  .sidebar{
+    width:236px;
+    flex-shrink:0;
+    padding:28px 18px;
+    display:none;
+    flex-direction:column;
+    gap:6px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    padding:6px 12px 26px 12px;
+  }
+  .brand-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:var(--shadow-sm);
+  }
+  .brand-name{font-weight:700;font-size:19px;}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;border-radius:14px;
+    color:var(--muted);font-weight:600;font-size:14.5px;
+    border:none;background:transparent;width:100%;text-align:left;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav-item:hover{background:var(--surface-soft);color:var(--primary-dark);}
+  .nav-item.active{background:var(--primary);color:#fff;box-shadow:var(--shadow-sm);}
+  .nav-item .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto;}
+  .sidebar-upload{
+    margin-top:14px;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--ink);color:#fff;
+    padding:12px;border-radius:14px;font-weight:600;font-size:14px;border:none;
+  }
+  .sidebar-footer{margin-top:auto;padding:14px 12px;color:var(--muted-2);font-size:12px;}
+
+  /* ---------- Main column ---------- */
+  .main-col{
+    flex:1;min-width:0;
+    display:flex;flex-direction:column;
+    padding-bottom:78px;
+  }
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 18px;
+    position:sticky;top:0;z-index:30;
+    background:rgba(243,247,254,0.85);
+    backdrop-filter:blur(10px);
+  }
+  .topbar-title{font-weight:700;font-size:20px;}
+  .topbar .brand-mobile{display:flex;align-items:center;gap:8px;}
+
+  /* ---------- Bottom Nav (mobile) ---------- */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(255,255,255,0.92);
+    backdrop-filter:blur(14px);
+    border-top:1px solid var(--border);
+    display:flex;justify-content:space-around;align-items:center;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:50;
+  }
+  .bn-item{
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+    background:none;border:none;color:var(--muted-2);
+    font-size:10.5px;font-weight:600;padding:6px 10px;border-radius:12px;
+  }
+  .bn-item.active{color:var(--primary);}
+  .bn-upload{
+    background:linear-gradient(135deg,var(--primary),var(--primary-light));
+    width:46px;height:46px;border-radius:16px;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;margin-top:-22px;box-shadow:0 8px 18px rgba(61,111,224,0.4);
+  }
+
+  /* ================= HOME FEED ================= */
+  .feed{
+    height:calc(100vh - 0px);
+    overflow-y:scroll;
+    scroll-snap-type:y mandatory;
+    scrollbar-width:none;
+  }
+  .feed::-webkit-scrollbar{display:none;}
+  .feed-card{
+    scroll-snap-align:start;
+    height:calc(100vh - 0px);
+    position:relative;
+    display:flex;align-items:flex-end;
+    padding:0;
+    overflow:hidden;
+  }
+  @media(min-width:701px){
+    .feed{ padding:14px 0 0 0; }
+    .feed-card{
+      height:calc(100vh - 100px);
+      border-radius:26px;
+      margin-bottom:22px;
+      box-shadow:var(--shadow);
+    }
+  }
+  .feed-media{
+    position:absolute;inset:0;
+    background-size:cover;background-position:center;
+    transform:scale(1.02);
+  }
+  .feed-scrim{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(10,20,45,0.15) 0%, rgba(10,20,45,0.05) 35%, rgba(8,16,36,0.85) 100%);
+  }
+  .feed-topmeta{
+    position:absolute;top:18px;left:18px;right:18px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .pill{
+    background:rgba(255,255,255,0.16);
+    border:1px solid rgba(255,255,255,0.35);
+    color:#fff;font-size:12px;font-weight:600;
+    padding:6px 12px;border-radius:999px;backdrop-filter:blur(6px);
+  }
+  .feed-play{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:64px;height:64px;border-radius:50%;
+    background:rgba(255,255,255,0.22);border:1.5px solid rgba(255,255,255,0.5);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    backdrop-filter:blur(4px);
+  }
+  .feed-body{
+    position:relative;z-index:2;width:100%;
+    padding:22px 84px 26px 20px;color:#fff;
+  }
+  .feed-subject{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:8px;
+  }
+  .feed-title{font-size:20px;font-weight:700;line-height:1.28;margin:0 0 8px 0;}
+  .feed-creator{
+    display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,0.92);
+    background:none;border:none;padding:0;
+  }
+  .feed-creator img{width:24px;height:24px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,255,255,0.7);}
+  .verified{color:#6EC8FF;}
+
+  .feed-rail{
+    position:absolute;right:12px;bottom:24px;z-index:2;
+    display:flex;flex-direction:column;align-items:center;gap:20px;
+  }
+  .ring-avatar{
+    position:relative;width:52px;height:52px;
+  }
+  .ring-avatar svg{position:absolute;inset:0;transform:rotate(-90deg);}
+  .ring-avatar img{
+    position:absolute;inset:5px;width:42px;height:42px;border-radius:50%;object-fit:cover;
+    border:2px solid var(--bg);
+  }
+  .rail-btn{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    background:none;border:none;color:#fff;
+  }
+  .rail-circle{
+    width:46px;height:46px;border-radius:50%;
+    background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .rail-btn.liked .rail-circle{background:var(--accent);border-color:var(--accent);}
+  .rail-btn.liked .rail-circle svg{stroke:#1b1300;fill:#1b1300;}
+  .rail-btn.saved .rail-circle{background:var(--primary);border-color:var(--primary);}
+  .rail-count{font-size:11px;font-weight:600;color:#fff;}
+  .rail-btn:active .rail-circle{transform:scale(0.9);}
+
+  /* ---- Real video playback ---- */
+  .feed-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0a1226;}
+  .feed-tap-layer{position:absolute;inset:0;z-index:1;}
+  .center-pause{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:64px;height:64px;border-radius:50%;
+    background:rgba(255,255,255,0.22);border:1.5px solid rgba(255,255,255,0.5);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    backdrop-filter:blur(4px);pointer-events:none;opacity:0;transition:opacity .18s ease;
+  }
+  .center-pause.show{opacity:1;}
+  .heart-burst{
+    position:absolute;top:50%;left:50%;color:var(--accent);pointer-events:none;z-index:3;
+    animation:heartPop .7s ease forwards;
+  }
+  @keyframes heartPop{
+    0%{transform:translate(-50%,-50%) scale(0.3);opacity:0;}
+    30%{transform:translate(-50%,-50%) scale(1.15);opacity:1;}
+    100%{transform:translate(-50%,-60%) scale(1);opacity:0;}
+  }
+  .video-controls-top{
+    position:absolute;top:60px;right:18px;z-index:2;
+    display:flex;gap:8px;
+  }
+  .vc-btn{
+    width:32px;height:32px;border-radius:50%;
+    background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);
+    color:#fff;display:flex;align-items:center;justify-content:center;
+    backdrop-filter:blur(6px);font-size:10.5px;font-weight:700;font-family:'JetBrains Mono',monospace;
+  }
+  .caption-bar{
+    position:absolute;left:16px;right:84px;bottom:118px;z-index:2;
+    text-align:center;
+  }
+  .caption-bar span{
+    background:rgba(8,14,32,0.72);color:#fff;font-size:13px;font-weight:600;line-height:1.4;
+    padding:6px 12px;border-radius:10px;display:inline-block;
+  }
+  .seek-track{
+    position:absolute;left:0;right:0;bottom:0;height:4px;z-index:3;
+    background:rgba(255,255,255,0.22);cursor:pointer;
+  }
+  .seek-fill{height:100%;background:var(--accent);}
+  .watched-badge{
+    position:absolute;top:60px;left:18px;z-index:2;
+    display:flex;align-items:center;gap:5px;
+    background:rgba(47,179,128,0.9);color:#fff;font-size:11px;font-weight:700;
+    padding:5px 10px 5px 8px;border-radius:999px;
+  }
+  .filter-bar{
+    display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px 14px;
+    scrollbar-width:none;position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,var(--bg) 60%, transparent);
+  }
+  .filter-bar::-webkit-scrollbar{display:none;}
+  .filter-chip{
+    flex-shrink:0;padding:8px 15px;border-radius:999px;border:1.5px solid var(--border);
+    background:rgba(255,255,255,0.85);backdrop-filter:blur(6px);
+    font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;
+  }
+  .filter-chip.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  @media(min-width:701px){.filter-bar{position:static;background:none;padding:0 4px 14px 4px;}}
+
+  /* ================= SHARED PAGE LAYOUT ================= */
+  .page{padding:0 18px 24px 18px;}
+  .page-header{padding:6px 0 18px 0;}
+  .page-header h1{font-size:25px;margin:0 0 4px 0;}
+  .page-header p{margin:0;color:var(--muted);font-size:14px;}
+
+  .tabs{display:flex;gap:6px;background:var(--surface-soft);padding:5px;border-radius:14px;margin-bottom:18px;}
+  .tab{
+    flex:1;border:none;background:none;padding:10px 8px;border-radius:11px;
+    font-weight:600;font-size:13.5px;color:var(--muted);
+  }
+  .tab.active{background:#fff;color:var(--primary-dark);box-shadow:var(--shadow-sm);}
+
+  .card{
+    background:var(--surface);border-radius:var(--radius-md);
+    box-shadow:var(--shadow-sm);border:1px solid var(--border);
+  }
+
+  .saved-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  @media(min-width:560px){.saved-grid{grid-template-columns:repeat(3,1fr);}}
+  .saved-card{
+    border-radius:var(--radius-md);overflow:hidden;position:relative;
+    aspect-ratio:9/13;background-size:cover;background-position:center;
+    box-shadow:var(--shadow-sm);
+  }
+  .saved-card .ov{
+    position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,45,0.05),rgba(8,16,36,0.85));
+    display:flex;flex-direction:column;justify-content:space-between;padding:10px;
+  }
+  .saved-card .unbookmark{
+    align-self:flex-end;width:28px;height:28px;border-radius:50%;
+    background:rgba(255,255,255,0.22);border:none;display:flex;align-items:center;justify-content:center;
+  }
+  .saved-card .meta{color:#fff;}
+  .saved-card .meta .t{font-size:12.5px;font-weight:700;line-height:1.25;margin-bottom:3px;}
+  .saved-card .meta .c{font-size:10.5px;color:rgba(255,255,255,0.8);}
+  .empty-state{
+    text-align:center;padding:50px 20px;color:var(--muted);
+  }
+  .empty-state .ico{
+    width:56px;height:56px;border-radius:16px;background:var(--surface-soft);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 14px auto;color:var(--primary);
+  }
+
+  /* ---- Progress tab ---- */
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+  .stat-card{padding:16px 12px;text-align:left;}
+  .stat-card .val{font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:600;color:var(--primary-dark);}
+  .stat-card .lbl{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .panel{padding:18px;margin-bottom:16px;}
+  .panel h3{margin:0 0 14px 0;font-size:15px;}
+  .subject-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .subject-row:last-child{margin-bottom:0;}
+  .subj-ring{position:relative;width:40px;height:40px;flex-shrink:0;}
+  .subj-ring svg{transform:rotate(-90deg);}
+  .subj-info{flex:1;min-width:0;}
+  .subj-info .top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:5px;}
+  .subj-info .top span:last-child{color:var(--muted);font-weight:500;font-family:'JetBrains Mono',monospace;font-size:11.5px;}
+  .bar-track{height:7px;border-radius:99px;background:var(--surface-soft);overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--primary-light));}
+
+  .week-chart{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:10px;}
+  .week-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end;}
+  .week-bar{width:100%;border-radius:8px 8px 4px 4px;background:var(--surface-soft-2);position:relative;min-height:6px;}
+  .week-bar.today{background:linear-gradient(180deg,var(--accent),var(--accent-dark));}
+  .week-lbl{font-size:10.5px;color:var(--muted);font-weight:600;}
+
+  /* ---- Playlists ---- */
+  .playlist-card{display:flex;gap:14px;padding:14px;margin-bottom:12px;align-items:center;}
+  .playlist-thumb{
+    width:64px;height:64px;border-radius:14px;flex-shrink:0;
+    background-size:cover;background-position:center;position:relative;
+  }
+  .playlist-thumb .count{
+    position:absolute;bottom:-6px;right:-6px;background:var(--ink);color:#fff;
+    font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;font-family:'JetBrains Mono',monospace;
+  }
+  .playlist-info h4{margin:0 0 4px 0;font-size:14.5px;}
+  .playlist-info p{margin:0;font-size:12px;color:var(--muted);}
+  .new-playlist-btn{
+    width:100%;padding:14px;border-radius:16px;border:1.5px dashed var(--primary-light);
+    background:var(--surface-soft);color:var(--primary-dark);font-weight:600;font-size:13.5px;
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;
+  }
+
+  /* ================= UPLOAD ================= */
+  .stepper{display:flex;align-items:center;gap:6px;margin-bottom:24px;}
+  .step-dot{
+    width:26px;height:26px;border-radius:50%;background:var(--surface-soft);
+    color:var(--muted);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;flex-shrink:0;
+  }
+  .step-dot.done{background:var(--success);color:#fff;}
+  .step-dot.current{background:var(--primary);color:#fff;box-shadow:0 0 0 4px rgba(61,111,224,0.18);}
+  .step-line{flex:1;height:2px;background:var(--surface-soft-2);}
+  .step-line.done{background:var(--success);}
+
+  .form-group{margin-bottom:16px;}
+  .form-group label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:7px;}
+  .form-group input[type=text],.form-group textarea,.form-group select{
+    width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--border);
+    background:#fff;font-size:14px;color:var(--ink);outline:none;
+  }
+  .form-group input:focus,.form-group textarea:focus,.form-group select:focus{border-color:var(--primary);}
+  .form-row{display:flex;gap:12px;}
+  .form-row .form-group{flex:1;}
+  .dropzone{
+    border:2px dashed var(--surface-soft-2);border-radius:18px;
+    padding:34px 18px;text-align:center;background:var(--surface-soft);
+    display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted);
+    transition:border-color .15s;
+  }
+  .dropzone.filled{border-color:var(--success);background:#F0FBF6;color:var(--success);}
+  .dropzone input{display:none;}
+  .dz-icon{width:46px;height:46px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm);color:var(--primary);}
+  .primary-btn{
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    color:#fff;border:none;padding:14px;border-radius:14px;font-weight:700;font-size:14.5px;
+    width:100%;box-shadow:0 8px 20px rgba(61,111,224,0.28);
+  }
+  .primary-btn:disabled{opacity:.4;box-shadow:none;}
+  .ghost-btn{
+    background:none;border:1.5px solid var(--border);color:var(--muted);
+    padding:14px;border-radius:14px;font-weight:600;font-size:14.5px;
+  }
+  .btn-row{display:flex;gap:10px;margin-top:22px;}
+  .btn-row .primary-btn, .btn-row .ghost-btn{flex:1;}
+  .chip-select{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip-opt{
+    padding:9px 15px;border-radius:999px;border:1.5px solid var(--border);
+    background:#fff;font-size:13px;font-weight:600;color:var(--muted);
+  }
+  .chip-opt.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .review-card{padding:16px;display:flex;gap:14px;}
+  .review-thumb{width:80px;height:110px;border-radius:12px;background-size:cover;background-position:center;flex-shrink:0;}
+  .review-info h4{margin:0 0 6px 0;font-size:15px;}
+  .review-info .tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .success-box{text-align:center;padding:40px 20px;}
+  .success-icon{
+    width:70px;height:70px;border-radius:50%;background:#EAFBF3;color:var(--success);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 16px auto;
+  }
+
+  /* ================= PROFILE ================= */
+  .profile-header{text-align:center;padding:10px 0 20px 0;}
+  .profile-avatar-wrap{position:relative;width:92px;height:92px;margin:0 auto 12px auto;}
+  .profile-avatar-wrap img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:var(--shadow-sm);}
+  .edit-badge{
+    position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:50%;
+    background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;
+    border:2.5px solid var(--bg);
+  }
+  .profile-header h2{margin:0 0 4px 0;font-size:20px;}
+  .profile-header .bio{color:var(--muted);font-size:13.5px;max-width:320px;margin:0 auto 12px auto;line-height:1.5;}
+  .tag-row{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:16px;}
+  .tag{
+    background:var(--surface-soft);color:var(--primary-dark);font-size:12px;font-weight:700;
+    padding:6px 12px;border-radius:999px;display:flex;align-items:center;gap:5px;
+  }
+  .tag button{background:none;border:none;color:var(--primary-dark);opacity:.6;display:flex;}
+  .add-tag-btn{
+    background:none;border:1.5px dashed var(--muted-2);color:var(--muted);font-size:12px;font-weight:600;
+    padding:6px 12px;border-radius:999px;
+  }
+  .profile-stats{display:flex;justify-content:center;gap:26px;margin-bottom:6px;}
+  .profile-stats .p-stat{text-align:center;}
+  .profile-stats .p-stat .n{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:18px;color:var(--primary-dark);}
+  .profile-stats .p-stat .l{font-size:11px;color:var(--muted);}
+  .edit-profile-btn{
+    margin:14px auto 0 auto;display:flex;align-items:center;gap:6px;
+    background:var(--ink);color:#fff;border:none;padding:10px 20px;border-radius:12px;font-weight:600;font-size:13px;
+  }
+  .section-title{font-size:15px;font-weight:700;margin:22px 0 12px 0;display:flex;align-items:center;gap:8px;}
+  .uploaded-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .uploaded-thumb{aspect-ratio:9/13;border-radius:12px;background-size:cover;background-position:center;position:relative;overflow:hidden;}
+  .uploaded-thumb .views{position:absolute;bottom:6px;left:6px;color:#fff;font-size:10px;font-weight:700;background:rgba(0,0,0,0.35);padding:2px 6px;border-radius:6px;}
+
+  /* ================= MODAL (teacher) ================= */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(10,18,38,0.55);backdrop-filter:blur(3px);
+    z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  }
+  @media(min-width:701px){.modal-overlay{align-items:center;}}
+  .modal-sheet{
+    background:#fff;width:100%;max-width:420px;border-radius:24px 24px 0 0;
+    padding:22px 22px 28px 22px;max-height:88vh;overflow-y:auto;
+    animation:slideUp .28s ease;
+  }
+  @media(min-width:701px){.modal-sheet{border-radius:24px;}}
+  @keyframes slideUp{from{transform:translateY(24px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-close{
+    width:32px;height:32px;border-radius:50%;background:var(--surface-soft);border:none;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);margin-left:auto;
+  }
+  .teacher-head{text-align:center;margin-top:-6px;}
+  .teacher-head img{width:78px;height:78px;border-radius:50%;object-fit:cover;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+  .teacher-head h3{margin:0 0 3px 0;font-size:18px;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .teacher-head .role{color:var(--muted);font-size:13px;margin-bottom:14px;}
+  .teacher-stats{display:flex;justify-content:center;gap:22px;margin-bottom:18px;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+  .teacher-stats .t-stat{text-align:center;}
+  .teacher-stats .t-stat .n{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:16px;}
+  .teacher-stats .t-stat .l{font-size:10.5px;color:var(--muted);}
+  .teacher-bio{font-size:13.5px;color:var(--muted);line-height:1.6;margin-bottom:18px;}
+  .hire-card{
+    background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+    border-radius:18px;padding:18px;color:#fff;margin-bottom:12px;
+  }
+  .hire-card h4{margin:0 0 4px 0;font-size:14.5px;}
+  .hire-card p{margin:0 0 14px 0;font-size:12px;opacity:.85;line-height:1.5;}
+  .hire-card button{
+    background:#fff;color:var(--primary-dark);border:none;width:100%;padding:12px;border-radius:12px;font-weight:700;font-size:13.5px;
+  }
+  .msg-btn{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-weight:600;font-size:13.5px;color:var(--ink);}
+
+  /* ================= QUIZ ================= */
+  .quiz-prompt{
+    position:absolute;inset:0;z-index:5;
+    background:linear-gradient(180deg, rgba(10,18,38,0.55), rgba(8,14,32,0.88));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:30px;color:#fff;
+    animation:fadeIn .25s ease;
+  }
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .quiz-prompt .qp-icon{
+    width:60px;height:60px;border-radius:50%;background:var(--accent);color:#1b1300;
+    display:flex;align-items:center;justify-content:center;margin-bottom:16px;
+    box-shadow:0 10px 26px rgba(255,200,87,0.35);
+  }
+  .quiz-prompt h3{margin:0 0 6px 0;font-size:18px;}
+  .quiz-prompt p{margin:0 0 20px 0;font-size:13.5px;color:rgba(255,255,255,0.78);max-width:260px;}
+  .quiz-prompt-btns{display:flex;gap:10px;width:100%;max-width:280px;}
+  .quiz-prompt-btns button{flex:1;padding:12px;border-radius:13px;font-weight:700;font-size:13.5px;border:none;}
+  .qp-start{background:var(--accent);color:#1b1300;}
+  .qp-skip{background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.3) !important;}
+
+  .quiz-fab{
+    position:absolute;top:104px;right:18px;z-index:2;
+    display:flex;align-items:center;gap:6px;
+    background:var(--accent);color:#1b1300;border:none;
+    padding:8px 13px 8px 10px;border-radius:999px;font-weight:700;font-size:11.5px;
+    box-shadow:0 6px 16px rgba(255,200,87,0.4);
+  }
+
+  .quiz-sheet{max-width:440px;}
+  .quiz-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .quiz-head-title{display:flex;flex-direction:column;gap:2px;}
+  .quiz-head-title .eyebrow{font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:.04em;}
+  .quiz-head-title h3{margin:0;font-size:16px;}
+  .quiz-progress-track{height:5px;border-radius:99px;background:var(--surface-soft);overflow:hidden;margin-bottom:22px;}
+  .quiz-progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:99px;transition:width .25s ease;}
+
+  .quiz-question{font-size:16px;font-weight:700;margin:0 0 16px 0;line-height:1.4;}
+  .quiz-options{display:flex;flex-direction:column;gap:10px;margin-bottom:6px;}
+  .quiz-opt{
+    display:flex;align-items:center;gap:12px;text-align:left;
+    padding:13px 14px;border-radius:14px;border:1.5px solid var(--border);
+    background:#fff;font-size:13.5px;font-weight:600;color:var(--ink);
+  }
+  .quiz-opt .opt-letter{
+    width:26px;height:26px;border-radius:8px;background:var(--surface-soft);color:var(--muted);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .quiz-opt.selected{border-color:var(--primary);background:var(--surface-soft);}
+  .quiz-opt.selected .opt-letter{background:var(--primary);color:#fff;}
+  .quiz-opt.correct{border-color:var(--success);background:#EAFBF3;}
+  .quiz-opt.correct .opt-letter{background:var(--success);color:#fff;}
+  .quiz-opt.incorrect{border-color:var(--danger);background:#FCEEEE;}
+  .quiz-opt.incorrect .opt-letter{background:var(--danger);color:#fff;}
+  .quiz-opt:disabled{opacity:1;}
+
+  .quiz-explain{
+    display:flex;gap:10px;margin-top:16px;padding:13px 14px;border-radius:14px;
+    background:var(--surface-soft);font-size:12.5px;color:var(--muted);line-height:1.55;
+  }
+  .quiz-explain .ico{flex-shrink:0;color:var(--primary);margin-top:1px;}
+  .quiz-explain.wrong .ico{color:var(--danger);}
+
+  /* results */
+  .score-hero{text-align:center;padding:6px 0 22px 0;}
+  .score-ring-wrap{position:relative;width:120px;height:120px;margin:0 auto 14px auto;}
+  .score-ring-wrap .num{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  }
+  .score-ring-wrap .num .n{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:24px;color:var(--primary-dark);}
+  .score-ring-wrap .num .t{font-size:10.5px;color:var(--muted);margin-top:-2px;}
+  .score-hero h3{margin:0 0 4px 0;font-size:17px;}
+  .score-hero p{margin:0;font-size:13px;color:var(--muted);}
+
+  .review-item{border-radius:14px;border:1px solid var(--border);padding:14px;margin-bottom:10px;}
+  .review-item .rq{font-size:13.5px;font-weight:700;margin:0 0 8px 0;display:flex;gap:8px;align-items:flex-start;}
+  .review-item .rq .ico{flex-shrink:0;margin-top:1px;}
+  .review-item.correct .rq .ico{color:var(--success);}
+  .review-item.incorrect .rq .ico{color:var(--danger);}
+  .review-item .ra{font-size:12.5px;color:var(--muted);margin:0 0 4px 24px;}
+  .review-item .ra strong{color:var(--ink);}
+  .review-item .rw{font-size:12px;color:var(--muted);margin:8px 0 0 24px;line-height:1.55;padding-top:8px;border-top:1px dashed var(--border);}
+
+  .quiz-nav{display:flex;gap:10px;margin-top:20px;}
+  .quiz-nav button{flex:1;}
+
+  .toast{
+    position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;
+    z-index:200;box-shadow:var(--shadow);animation:toastIn .2s ease;
+  }
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px);}to{opacity:1;transform:translate(-50%,0);}}
+
+  @media(min-width:701px){
+    .sidebar{display:flex;}
+    .bottom-nav{display:none;}
+    .main-col{padding-bottom:0;}
+    .page{padding:0 8px 40px 8px;}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const {useState,useEffect,useRef} = React;
+
+/* ---------------- ICONS ---------------- */
+const Icon = ({name,size=20,strokeWidth=2,fill="none"}) => {
+  const paths = {
+    home: <><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></>,
+    study: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M4 19.5V17"/></>,
+    upload: <><path d="M12 19V6M6 11l6-6 6 6"/><path d="M4 21h16"/></>,
+    user: <><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.5 8-6.5s8 2.5 8 6.5"/></>,
+    zap: <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>,
+    comment: <path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.3 0-2.5-.28-3.6-.78L3 21l1.35-4.2A8.5 8.5 0 1 1 21 12Z"/>,
+    bookmark: <path d="M6 3h12v18l-6-4-6 4Z"/>,
+    play: <path d="M7 4.5v15l13-7.5-13-7.5Z" fill="currentColor" stroke="none"/>,
+    plus: <><path d="M12 5v14M5 12h14"/></>,
+    x: <><path d="M18 6 6 18M6 6l12 12"/></>,
+    star: <path d="m12 2.5 3 6.4 6.9.9-5 5 1.2 6.9L12 18l-6.1 3.7L7.1 14.8l-5-5 6.9-.9L12 2.5Z"/>,
+    checkCircle: <><circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 2.7 2.7L16 9.5"/></>,
+    chevronRight: <path d="m9 6 6 6-6 6"/>,
+    edit: <><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></>,
+    clock: <><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.2 2"/></>,
+    film: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M8 4v16M16 4v16"/></>,
+    trending: <><path d="m3 17 6-6 4 4 7-8"/><path d="M15 7h5v5"/></>,
+    layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></>,
+    award: <><circle cx="12" cy="8" r="5.5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/></>,
+    verified: <><path d="m12 2.5 2.4 1.6 2.8-.3 1.1 2.6 2.6 1.1-.3 2.8L22 12l-1.6 2.4.3 2.8-2.6 1.1-1.1 2.6-2.8-.3L12 22l-2.4-1.6-2.8.3-1.1-2.6-2.6-1.1.3-2.8L2 12l1.6-2.4-.3-2.8 2.6-1.1L7 3.1l2.8.3L12 2.5Z"/><path d="m8.5 12.2 2.2 2.2 4.3-4.6"/></>,
+    briefcase: <><rect x="2.5" y="7" width="19" height="13" rx="2"/><path d="M8 7V5.5A2.5 2.5 0 0 1 10.5 3h3A2.5 2.5 0 0 1 16 5.5V7"/></>,
+    fileVideo: <><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M13 3v5h5"/><path d="m10 13.5 3 1.8-3 1.8v-3.6Z" fill="currentColor" stroke="none"/></>,
+    message: <><path d="M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.3 0-2.5-.28-3.6-.78L3 21l1.35-4.2A8.5 8.5 0 1 1 21 12Z"/></>,
+    grad: <><path d="m2 9 10-4.5L22 9l-10 4.5L2 9Z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      {paths[name]}
+    </svg>
+  );
+};
+
+/* ---------------- MOCK DATA ---------------- */
+const teachers = {
+  t1:{name:"Priya Nathan",avatar:"https://i.pravatar.cc/150?img=47",expertise:["Algebra","Calculus","SAT Math"],students:1240,rating:4.9,videos:86,verified:true,bio:"Former aerospace engineer turned math educator. I break down abstract concepts into things you can actually picture."},
+  t2:{name:"Marcus Webb",avatar:"https://i.pravatar.cc/150?img=12",expertise:["Robotics","Arduino","Physics"],students:860,rating:4.8,videos:54,verified:true,bio:"Robotics club coach for 9 years. Building things is the fastest way to understand how they work."},
+  t3:{name:"Dr. Amara Osei",avatar:"https://i.pravatar.cc/150?img=32",expertise:["Organic Chemistry","Biology"],students:2100,rating:5.0,videos:132,verified:true,bio:"PhD in Biochemistry. I make molecular biology feel like a story instead of a memorization list."},
+  t4:{name:"Leo Fischer",avatar:"https://i.pravatar.cc/150?img=51",expertise:["Python","Data Structures","CS50 Prep"],students:3400,rating:4.9,videos:210,verified:true,bio:"Ex-Google SWE. I teach the mental models behind code, not just syntax."},
+  t5:{name:"Nadia Khoury",avatar:"https://i.pravatar.cc/150?img=25",expertise:["World History","Essay Writing"],students:640,rating:4.7,videos:41,verified:false,bio:"History teacher who thinks every century has a plot twist worth knowing."},
+};
+
+const rawVideos = [
+  {id:1,title:"Why negative × negative = positive (finally, a visual proof)",teacher:"t1",subject:"Math",grade:"Grade 9-10",seed:"algebra1",duration:"1:24",likes:2840,comments:96,desc:"A number-line trick that makes sign rules click instantly."},
+  {id:2,title:"Building a line-following robot in 90 seconds",teacher:"t2",subject:"Robotics",grade:"Grade 11-12",seed:"robot1",duration:"1:32",likes:5210,comments:210,desc:"IR sensors + a simple if/else loop. Full code in comments."},
+  {id:3,title:"The Krebs cycle, but it's a heist movie",teacher:"t3",subject:"Biology",grade:"Grade 11-12",seed:"cells1",duration:"2:05",likes:8120,comments:340,desc:"Mitochondria as the vault, ATP as the loot. You won't forget this."},
+  {id:4,title:"Recursion explained with Russian nesting dolls",teacher:"t4",subject:"Computer Science",grade:"Grade 9-12",seed:"code1",duration:"1:48",likes:6790,comments:188,desc:"Base case = smallest doll. That's it. That's recursion."},
+  {id:5,title:"How to structure a DBQ essay in under 2 minutes",teacher:"t5",subject:"History",grade:"Grade 10-11",seed:"history1",duration:"1:57",likes:1430,comments:64,desc:"The exact skeleton I give my AP students before every exam."},
+  {id:6,title:"Derivatives are just slopes zoomed in really far",teacher:"t1",subject:"Math",grade:"Grade 11-12",seed:"calc1",duration:"2:12",likes:4310,comments:150,desc:"Zooming into a curve until it looks straight — that's calculus."},
+  {id:7,title:"Arduino servo motors: the 3-wire trick",teacher:"t2",subject:"Robotics",grade:"Grade 9-11",seed:"robot2",duration:"1:10",likes:2990,comments:88,desc:"Signal, power, ground — never mix them up again."},
+  {id:8,title:"Balancing chemical equations like a puzzle",teacher:"t3",subject:"Chemistry",grade:"Grade 9-10",seed:"chem1",duration:"1:39",likes:3670,comments:120,desc:"Treat atoms like inventory. Count in, count out."},
+];
+const sampleClips = [
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+  "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+];
+
+const quizBank = {
+  1:[
+    {q:"What is (-3) × (-4)?",options:["-12","12","-7","7"],correct:1,why:"Multiplying two negative numbers flips the sign twice, landing back on positive — the same number-line trick shown in the video."},
+    {q:"On a number line, multiplying by a negative number does what?",options:["Moves you right","Reflects your direction","Doubles the value","Nothing"],correct:1,why:"A negative factor flips (reflects) which direction you count in, which is why two flips cancel out."},
+    {q:"Which expression equals a positive result?",options:["(-5) × (-2)","(-5) × 2","5 × (-2)","None of these"],correct:0,why:"Two negatives multiplied together always flip back to positive — only (-5) × (-2) fits."},
+  ],
+  2:[
+    {q:"What sensor detects the line in this build?",options:["Ultrasonic","Infrared (IR)","Temperature","Gyroscope"],correct:1,why:"IR sensors reflect differently off light vs. dark surfaces, which is how the robot 'sees' the line."},
+    {q:"What logic structure decides which way the robot turns?",options:["A for loop","If / else","While(true) only","A switch network"],correct:1,why:"The video uses a simple if/else check on the sensor readings to steer left or right."},
+    {q:"If both sensors detect white (off the line), what's the safest move?",options:["Turn sharply left","Keep going straight","Stop and search","Spin continuously"],correct:2,why:"Stopping and searching prevents the robot from driving further off-course when it loses the line."},
+  ],
+  3:[
+    {q:"Where does the Krebs cycle take place in the cell?",options:["Nucleus","Mitochondria","Ribosome","Golgi apparatus"],correct:1,why:"The mitochondria is the cell's energy center — the 'vault' in the video's heist analogy."},
+    {q:"What molecule is the main energy currency produced?",options:["DNA","ATP","RNA","Glucose"],correct:1,why:"ATP is the usable energy unit cells spend — the 'loot' from the heist."},
+    {q:"In the heist analogy, the mitochondria represents:",options:["The getaway car","The vault","The lookout","The alarm system"],correct:1,why:"The video frames the mitochondria as the vault where the energy 'loot' (ATP) is produced."},
+  ],
+  4:[
+    {q:"What stops a recursive function from calling itself forever?",options:["A for loop","The base case","A print statement","The compiler"],correct:1,why:"The base case is the stopping condition — without it, recursion never ends."},
+    {q:"In the nesting-doll analogy, the smallest doll represents:",options:["The recursive call","The base case","The return statement","A stack overflow"],correct:1,why:"The smallest doll can't be opened further — just like the base case can't recurse further."},
+    {q:"What happens if a recursive function has no base case?",options:["It runs once","It throws a syntax error","Infinite recursion / stack overflow","It becomes a loop automatically"],correct:2,why:"With nothing to stop it, the function keeps calling itself until the call stack overflows."},
+  ],
+  5:[
+    {q:"What does DBQ stand for?",options:["Document-Based Question","Direct Body Quiz","Dated Background Query","Data Bank Question"],correct:0,why:"DBQ = Document-Based Question, common on AP History exams."},
+    {q:"What should come first in a DBQ essay, per the video?",options:["A thesis statement","A random fact","The conclusion","A document summary"],correct:0,why:"A clear thesis up front gives the rest of the essay something to argue toward."},
+    {q:"Why is a skeleton/structure helpful on exam day?",options:["It fills space","It organizes evidence quickly under time pressure","It's required by law","It replaces evidence"],correct:1,why:"A repeatable structure saves time and keeps your argument organized when the clock is running."},
+  ],
+  6:[
+    {q:"A derivative measures what about a function?",options:["Its area","Its slope at a point","Its total value","Its symmetry"],correct:1,why:"The derivative gives the slope (rate of change) of a function at a specific point."},
+    {q:"What happens when you zoom into a smooth curve enough?",options:["It looks like a circle","It looks like a straight line","It disappears","It becomes a parabola"],correct:1,why:"Zoomed in far enough, any smooth curve looks straight — that's the core idea behind derivatives."},
+    {q:"Another name for the derivative at a point is:",options:["The instantaneous rate of change","The average rate of change","The total distance","The y-intercept"],correct:0,why:"Derivatives capture the instantaneous — not average — rate of change."},
+  ],
+  7:[
+    {q:"How many wires does a standard servo motor typically use?",options:["2","3","4","5"],correct:1,why:"Servos typically use 3 wires: signal, power, and ground."},
+    {q:"What are those three wires for?",options:["Signal, power, ground","Red, green, blue","Data, clock, reset","Input, output, neutral"],correct:0,why:"Signal carries the control pulse; power and ground complete the circuit."},
+    {q:"What happens if you mix up power and ground?",options:["Nothing","It runs faster","You could damage the servo","It auto-calibrates"],correct:2,why:"Reversing power and ground can damage the motor's internal electronics."},
+  ],
+  8:[
+    {q:"What must be equal on both sides of a balanced equation?",options:["Number of atoms of each element","Number of molecules","Color of compounds","Volume of gas"],correct:0,why:"Balancing means the same count of each atom appears on both sides — matter isn't created or destroyed."},
+    {q:"In the video's inventory analogy, atoms are treated like:",options:["Money","Inventory items","Recipes","Customers"],correct:1,why:"You count atoms in and out like stock, making sure nothing is gained or lost."},
+    {q:"Why can't you change subscripts to balance an equation?",options:["It's just a style rule","It would change the identity of the compound","Subscripts don't matter","Coefficients are illegal"],correct:1,why:"Subscripts define the compound itself — changing them creates a different substance entirely."},
+  ],
+};
+
+const videos = rawVideos.map((v,i)=>({
+  ...v,
+  thumb:`https://picsum.photos/seed/${v.seed}/500/900`,
+  videoUrl: sampleClips[i % sampleClips.length],
+  teacherObj: teachers[v.teacher],
+  quiz: quizBank[v.id] || [],
+  captions:[
+    {t:0,text:v.desc},
+    {t:4,text:"Pause anytime — the ring above fills in as you watch."},
+    {t:9,text:"Tap the video to play or pause, double-tap to like."},
+  ],
+}));
+
+const subjectProgress = [
+  {subject:"Math",hours:18.4,pct:82,color:"var(--primary)"},
+  {subject:"Robotics",hours:9.1,pct:54,color:"var(--accent-dark)"},
+  {subject:"Biology",hours:12.6,pct:68,color:"var(--success)"},
+  {subject:"Computer Science",hours:22.3,pct:91,color:"#8B5CF6"},
+];
+const weekActivity = [
+  {d:"Mon",v:22},{d:"Tue",v:40},{d:"Wed",v:18},{d:"Thu",v:55},{d:"Fri",v:34},{d:"Sat",v:70},{d:"Sun",v:46},
+];
+
+const initialPlaylists = [
+  {id:1,name:"SAT Math Sprint",exam:"SAT — March",seed:"pl1",videoIds:[1,6]},
+  {id:2,name:"Robotics Club Basics",exam:"Regional Comp",seed:"pl2",videoIds:[2,7]},
+  {id:3,name:"AP Bio Cram Deck",exam:"AP Exam — May",seed:"pl3",videoIds:[3,8]},
+];
+
+const subjectOptions = ["Math","Biology","Chemistry","Physics","Robotics","Computer Science","History","English"];
+const gradeOptions = ["Grade 6-8","Grade 9-10","Grade 11-12","College"];
+
+/* ---------------- RING (svg progress) ---------------- */
+const Ring = ({size=52,stroke=3,pct=60,color="var(--accent)"}) => {
+  const r = (size-stroke)/2, c = 2*Math.PI*r;
+  return (
+    <svg width={size} height={size}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={stroke}/>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+        strokeDasharray={c} strokeDashoffset={c-(c*pct)/100} strokeLinecap="round"/>
+    </svg>
+  );
+};
+
+/* ---------------- TOAST ---------------- */
+const useToast = () => {
+  const [msg,setMsg] = useState(null);
+  const show = (t) => { setMsg(t); clearTimeout(window.__toastTimer); window.__toastTimer=setTimeout(()=>setMsg(null),1800); };
+  const node = msg ? <div className="toast">{msg}</div> : null;
+  return [node, show];
+};
+
+/* ---------------- TEACHER MODAL ---------------- */
+const TeacherModal = ({teacher,onClose,toast}) => {
+  if(!teacher) return null;
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+        <button className="modal-close" onClick={onClose}><Icon name="x" size={16}/></button>
+        <div className="teacher-head">
+          <img src={teacher.avatar} alt={teacher.name}/>
+          <h3>{teacher.name} {teacher.verified && <span className="verified"><Icon name="verified" size={16} fill="currentColor"/></span>}</h3>
+          <div className="role">{teacher.expertise.join(" · ")}</div>
+        </div>
+        <div className="teacher-stats">
+          <div className="t-stat"><div className="n">{teacher.students.toLocaleString()}</div><div className="l">Students</div></div>
+          <div className="t-stat"><div className="n">{teacher.videos}</div><div className="l">Videos</div></div>
+          <div className="t-stat"><div className="n">★ {teacher.rating}</div><div className="l">Rating</div></div>
+        </div>
+        <p className="teacher-bio">{teacher.bio}</p>
+        <div className="hire-card">
+          <h4>1-on-1 tutoring with {teacher.name.split(" ")[0]}</h4>
+          <p>Book a live session for focused, exam-ready help in {teacher.expertise[0]}.</p>
+          <button onClick={()=>{toast("Tutoring request sent — " + teacher.name.split(" ")[0] + " will reach out soon");onClose();}}>Hire Teacher</button>
+        </div>
+        <button className="msg-btn" onClick={()=>{toast("Message sent to " + teacher.name.split(" ")[0]);}}>
+          <span style={{display:'flex',alignItems:'center',justifyContent:'center',gap:6}}><Icon name="message" size={15}/> Message</span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- QUIZ MODAL ---------------- */
+const QuizModal = ({video,onClose,onFinish,toast}) => {
+  const [step,setStep] = useState(0);       // index into questions
+  const [selected,setSelected] = useState(null); // selected option for current question
+  const [revealed,setRevealed] = useState(false);
+  const [answers,setAnswers] = useState([]); // {selected,correct}
+  const [showResults,setShowResults] = useState(false);
+
+  if(!video) return null;
+  const quiz = video.quiz || [];
+  const question = quiz[step];
+
+  const pick = (idx) => {
+    if(revealed) return;
+    setSelected(idx);
+  };
+
+  const submitAnswer = () => {
+    if(selected===null) return;
+    setRevealed(true);
+    setAnswers(a=>[...a,{selected, correct: selected===question.correct}]);
+  };
+
+  const next = () => {
+    if(step+1 < quiz.length){
+      setStep(step+1);
+      setSelected(null);
+      setRevealed(false);
+    } else {
+      const score = answers.filter(a=>a.correct).length;
+      setShowResults(true);
+      onFinish(video.id, score, quiz.length);
+      toast(`Quiz complete — ${score}/${quiz.length}`);
+    }
+  };
+
+  const retake = () => {
+    setStep(0); setSelected(null); setRevealed(false); setAnswers([]); setShowResults(false);
+  };
+
+  const score = answers.filter(a=>a.correct).length;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet quiz-sheet" onClick={e=>e.stopPropagation()}>
+        <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+          {!showResults ? (
+            <div className="quiz-head-title">
+              <span className="eyebrow">{video.subject} quiz</span>
+              <h3>Question {step+1} of {quiz.length}</h3>
+            </div>
+          ) : (
+            <div className="quiz-head-title">
+              <span className="eyebrow">{video.subject} quiz</span>
+              <h3>Your results</h3>
+            </div>
+          )}
+          <button className="modal-close" onClick={onClose}><Icon name="x" size={16}/></button>
+        </div>
+
+        {!showResults && (
+          <div className="quiz-progress-track">
+            <div className="quiz-progress-fill" style={{width:`${((step + (revealed?1:0))/quiz.length)*100}%`}}/>
+          </div>
+        )}
+
+        {!showResults && question && (
+          <div>
+            <p className="quiz-question">{question.q}</p>
+            <div className="quiz-options">
+              {question.options.map((opt,i)=>{
+                let cls = "quiz-opt";
+                if(revealed){
+                  if(i===question.correct) cls += " correct";
+                  else if(i===selected) cls += " incorrect";
+                } else if(i===selected) cls += " selected";
+                return (
+                  <button key={i} className={cls} disabled={revealed} onClick={()=>pick(i)}>
+                    <span className="opt-letter">{String.fromCharCode(65+i)}</span>
+                    <span>{opt}</span>
+                    {revealed && i===question.correct && <span style={{marginLeft:'auto',color:'var(--success)'}}><Icon name="checkCircle" size={16}/></span>}
+                    {revealed && i===selected && i!==question.correct && <span style={{marginLeft:'auto',color:'var(--danger)'}}><Icon name="x" size={16}/></span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {revealed && (
+              <div className={"quiz-explain"+(selected===question.correct?"":" wrong")}>
+                <span className="ico"><Icon name={selected===question.correct?"checkCircle":"x"} size={16}/></span>
+                <span><strong>{selected===question.correct?"Correct. ":"Not quite. "}</strong>{question.why}</span>
+              </div>
+            )}
+
+            <div className="quiz-nav">
+              {!revealed ? (
+                <button className="primary-btn" disabled={selected===null} onClick={submitAnswer}>Check answer</button>
+              ) : (
+                <button className="primary-btn" onClick={next}>{step+1<quiz.length?"Next question":"See my score"}</button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showResults && (
+          <div>
+            <div className="score-hero">
+              <div className="score-ring-wrap">
+                <Ring size={120} stroke={9} pct={Math.round((score/quiz.length)*100)} color="var(--primary)"/>
+                <div className="num"><div className="n">{score}/{quiz.length}</div><div className="t">correct</div></div>
+              </div>
+              <h3>{score===quiz.length ? "Perfect score!" : score/quiz.length>=0.6 ? "Nice work!" : "Good attempt — review below"}</h3>
+              <p>Here's why each answer is right, so it sticks.</p>
+            </div>
+
+            {quiz.map((q,i)=>(
+              <div key={i} className={"review-item "+(answers[i]?.correct?"correct":"incorrect")}>
+                <p className="rq">
+                  <span className="ico"><Icon name={answers[i]?.correct?"checkCircle":"x"} size={15}/></span>
+                  <span>{q.q}</span>
+                </p>
+                <p className="ra">Your answer: <strong>{q.options[answers[i]?.selected]}</strong></p>
+                {!answers[i]?.correct && <p className="ra">Correct answer: <strong>{q.options[q.correct]}</strong></p>}
+                <p className="rw">{q.why}</p>
+              </div>
+            ))}
+
+            <div className="quiz-nav">
+              <button className="ghost-btn" onClick={retake}>Retake quiz</button>
+              <button className="primary-btn" onClick={onClose}>Done</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- HOME FEED ---------------- */
+const SPEEDS = [1, 1.25, 1.5, 0.75];
+
+const FeedCard = ({v,liked,bookmarked,watched,pct,quizScore,onLike,onBookmark,onOpenTeacher,onProgress,registerVideo,globalMuted,toggleMuted,onOpenQuiz}) => {
+  const videoRef = useRef(null);
+  const [playing,setPlaying] = useState(false);
+  const [showPauseIcon,setShowPauseIcon] = useState(false);
+  const [hearts,setHearts] = useState([]);
+  const [ccOn,setCcOn] = useState(true);
+  const [speedIdx,setSpeedIdx] = useState(0);
+  const [caption,setCaption] = useState(v.captions[0].text);
+  const [quizPrompt,setQuizPrompt] = useState(false);
+  const promptedRef = useRef(false);
+  const lastTap = useRef(0);
+  const hasQuiz = v.quiz && v.quiz.length>0;
+
+  useEffect(()=>{ registerVideo(v.id, videoRef.current); },[]);
+
+  const handleTimeUpdate = () => {
+    const el = videoRef.current;
+    if(!el || !el.duration) return;
+    const p = Math.min(100, Math.round((el.currentTime/el.duration)*100));
+    onProgress(v.id, p);
+    const cue = [...v.captions].reverse().find(c=>el.currentTime>=c.t);
+    if(cue) setCaption(cue.text);
+    if(p>=96 && hasQuiz && !promptedRef.current && quizScore===undefined){
+      promptedRef.current = true;
+      el.pause();
+      setPlaying(false);
+      setQuizPrompt(true);
+    }
+  };
+
+  const togglePlay = () => {
+    const el = videoRef.current;
+    if(!el) return;
+    if(el.paused){ el.play(); setPlaying(true); setShowPauseIcon(false); }
+    else { el.pause(); setPlaying(false); setShowPauseIcon(true); }
+  };
+
+  const handleTap = () => {
+    const now = Date.now();
+    if(now - lastTap.current < 320){
+      // double tap -> like + heart burst
+      if(!liked) onLike();
+      const id = Math.random().toString(36).slice(2);
+      setHearts(h=>[...h,id]);
+      setTimeout(()=>setHearts(h=>h.filter(x=>x!==id)),700);
+    } else {
+      togglePlay();
+    }
+    lastTap.current = now;
+  };
+
+  const seek = (e) => {
+    const el = videoRef.current;
+    if(!el || !el.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    el.currentTime = ratio * el.duration;
+  };
+
+  const cycleSpeed = (e) => {
+    e.stopPropagation();
+    const next = (speedIdx+1) % SPEEDS.length;
+    setSpeedIdx(next);
+    if(videoRef.current) videoRef.current.playbackRate = SPEEDS[next];
+  };
+
+  return (
+    <div className="feed-card" data-vid={v.id}>
+      <video
+        ref={videoRef}
+        className="feed-video"
+        src={v.videoUrl}
+        poster={v.thumb}
+        muted={globalMuted}
+        loop
+        playsInline
+        preload="metadata"
+        onTimeUpdate={handleTimeUpdate}
+        onPlay={()=>{setPlaying(true);setShowPauseIcon(false);}}
+        onPause={()=>{setPlaying(false);}}
+      />
+      <div className="feed-scrim"/>
+      <div className="feed-tap-layer" onClick={handleTap}/>
+
+      {hearts.map(id=>(
+        <div className="heart-burst" key={id}><Icon name="zap" size={70} fill="currentColor"/></div>
+      ))}
+
+      <div className={"center-pause"+(showPauseIcon?" show":"")}><Icon name="play" size={22} fill="currentColor"/></div>
+
+      {quizPrompt && (
+        <div className="quiz-prompt">
+          <div className="qp-icon"><Icon name="award" size={26}/></div>
+          <h3>Lesson complete!</h3>
+          <p>Test what you just learned with a quick 3-question quiz.</p>
+          <div className="quiz-prompt-btns">
+            <button className="qp-skip" onClick={()=>{ setQuizPrompt(false); videoRef.current && videoRef.current.play(); }}>Skip</button>
+            <button className="qp-start" onClick={()=>{ setQuizPrompt(false); onOpenQuiz(v); }}>Take quiz</button>
+          </div>
+        </div>
+      )}
+
+      {hasQuiz && !quizPrompt && (
+        <button className="quiz-fab" onClick={(e)=>{e.stopPropagation();onOpenQuiz(v);}}>
+          <Icon name="award" size={14}/> {quizScore!==undefined ? `Quiz ${quizScore.score}/${quizScore.total}` : "Quiz"}
+        </button>
+      )}
+
+      <div className="feed-topmeta">
+        <span className="pill">{v.grade}</span>
+        <span className="pill mono">{v.duration}</span>
+      </div>
+
+      {watched && <div className="watched-badge"><Icon name="checkCircle" size={13}/> Watched</div>}
+
+      <div className="video-controls-top">
+        <button className="vc-btn" onClick={cycleSpeed} title="Playback speed">{SPEEDS[speedIdx]}×</button>
+        <button className="vc-btn" onClick={(e)=>{e.stopPropagation();setCcOn(c=>!c);}} title="Captions" style={{opacity:ccOn?1:0.45}}>CC</button>
+        <button className="vc-btn" onClick={(e)=>{e.stopPropagation();toggleMuted();}} title="Mute" style={{fontSize:14}}>
+          {globalMuted ? "🔇" : "🔊"}
+        </button>
+      </div>
+
+      {ccOn && (
+        <div className="caption-bar"><span>{caption}</span></div>
+      )}
+
+      <div className="feed-rail">
+        <div className="ring-avatar" onClick={()=>onOpenTeacher(v.teacherObj)}>
+          <Ring size={52} stroke={3} pct={pct} color="var(--accent)"/>
+          <img src={v.teacherObj.avatar} alt=""/>
+        </div>
+        <button className={"rail-btn"+(liked?" liked":"")} onClick={onLike}>
+          <div className="rail-circle"><Icon name="zap" size={19} fill={liked?"currentColor":"none"}/></div>
+          <span className="rail-count mono">{(v.likes + (liked?1:0)).toLocaleString()}</span>
+        </button>
+        <button className="rail-btn">
+          <div className="rail-circle"><Icon name="comment" size={19}/></div>
+          <span className="rail-count mono">{v.comments}</span>
+        </button>
+        <button className={"rail-btn"+(bookmarked?" saved":"")} onClick={onBookmark}>
+          <div className="rail-circle"><Icon name="bookmark" size={18} fill={bookmarked?"currentColor":"none"}/></div>
+          <span className="rail-count">{bookmarked?"Saved":"Save"}</span>
+        </button>
+      </div>
+
+      <div className="feed-body">
+        <div className="feed-subject"><Icon name="layers" size={13}/> {v.subject}</div>
+        <h3 className="feed-title">{v.title}</h3>
+        <button className="feed-creator" onClick={()=>onOpenTeacher(v.teacherObj)}>
+          <img src={v.teacherObj.avatar} alt=""/>
+          {v.teacherObj.name}
+          {v.teacherObj.verified && <span className="verified"><Icon name="verified" size={13} fill="currentColor"/></span>}
+        </button>
+      </div>
+
+      <div className="seek-track" onClick={seek}>
+        <div className="seek-fill" style={{width:pct+"%"}}/>
+      </div>
+    </div>
+  );
+};
+
+const HomeFeed = ({liked,bookmarked,toggleLike,toggleBookmark,openTeacher,watchProgress,onProgress,completed,onOpenQuiz,quizScores}) => {
+  const [subjectFilter,setSubjectFilter] = useState("All");
+  const [globalMuted,setGlobalMuted] = useState(true);
+  const feedRef = useRef(null);
+  const videoEls = useRef({});
+
+  const subjects = ["All", ...new Set(videos.map(v=>v.subject))];
+  const shown = subjectFilter==="All" ? videos : videos.filter(v=>v.subject===subjectFilter);
+
+  const registerVideo = (id, el) => { videoEls.current[id] = el; };
+
+  useEffect(()=>{
+    const root = feedRef.current;
+    if(!root) return;
+    const observer = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        const vid = videoEls.current[entry.target.dataset.vid];
+        if(!vid) return;
+        if(entry.isIntersecting && entry.intersectionRatio > 0.6){
+          vid.play().catch(()=>{});
+        } else {
+          vid.pause();
+        }
+      });
+    }, {root, threshold:[0,0.6,1]});
+    root.querySelectorAll(".feed-card").forEach(el=>observer.observe(el));
+    return ()=>observer.disconnect();
+  },[shown.length]);
+
+  return (
+    <div>
+      <div className="filter-bar">
+        {subjects.map(s=>(
+          <button key={s} className={"filter-chip"+(subjectFilter===s?" active":"")} onClick={()=>setSubjectFilter(s)}>{s}</button>
+        ))}
+      </div>
+      <div className="feed" ref={feedRef}>
+        {shown.map(v=>(
+          <FeedCard key={v.id} v={v}
+            liked={liked.has(v.id)} bookmarked={bookmarked.has(v.id)}
+            watched={completed.has(v.id)} pct={watchProgress[v.id] || 0}
+            quizScore={quizScores[v.id]}
+            onLike={()=>toggleLike(v.id)} onBookmark={()=>toggleBookmark(v.id)}
+            onOpenTeacher={openTeacher} onProgress={onProgress}
+            registerVideo={registerVideo} globalMuted={globalMuted}
+            toggleMuted={()=>setGlobalMuted(m=>!m)} onOpenQuiz={onOpenQuiz}/>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- STUDY CENTER ---------------- */
+const SavedTab = ({bookmarked,toggleBookmark}) => {
+  const saved = videos.filter(v=>bookmarked.has(v.id));
+  if(saved.length===0) return (
+    <div className="empty-state">
+      <div className="ico"><Icon name="bookmark" size={24}/></div>
+      <h3 style={{margin:'0 0 6px 0',fontSize:15}}>Nothing saved yet</h3>
+      <p style={{fontSize:13,margin:0}}>Bookmark videos from the feed to build your study stack.</p>
+    </div>
+  );
+  return (
+    <div className="saved-grid">
+      {saved.map(v=>(
+        <div className="saved-card" key={v.id} style={{backgroundImage:`url(${v.thumb})`}}>
+          <div className="ov">
+            <button className="unbookmark" onClick={()=>toggleBookmark(v.id)}><Icon name="bookmark" size={13} fill="#fff"/></button>
+            <div className="meta">
+              <div className="t">{v.title}</div>
+              <div className="c">{v.teacherObj.name}</div>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const ProgressTab = ({watchProgress,completed,quizScores,onOpenQuiz}) => {
+  // Blend baseline mock stats with what the student actually watched this session
+  const sessionMinutes = Object.values(watchProgress).reduce((sum,pct)=>sum + (pct/100)*2, 0); // ~2 min avg lesson
+  const hours = (62.4 + sessionMinutes/60).toFixed(1);
+  const videosWatched = 184 + completed.size;
+  const quizEntries = Object.entries(quizScores);
+  const avgQuizPct = quizEntries.length
+    ? Math.round(quizEntries.reduce((sum,[,s])=>sum + (s.score/s.total)*100, 0) / quizEntries.length)
+    : null;
+
+  const subjectLive = subjectProgress.map(s=>{
+    const inSubject = videos.filter(v=>v.subject===s.subject);
+    const boosts = inSubject.reduce((sum,v)=>sum + (watchProgress[v.id]||0), 0) / (inSubject.length*100 || 1);
+    const pct = Math.min(100, Math.round(s.pct + boosts*8));
+    return {...s, pct};
+  });
+
+  return (
+    <div>
+      <div className="stat-grid">
+        <div className="card stat-card"><div className="val">{hours}</div><div className="lbl">Hours learned</div></div>
+        <div className="card stat-card"><div className="val">{videosWatched}</div><div className="lbl">Videos watched</div></div>
+        <div className="card stat-card"><div className="val">{avgQuizPct!==null ? avgQuizPct+"%" : "—"}</div><div className="lbl">Avg. quiz score</div></div>
+      </div>
+      {completed.size>0 && (
+        <div className="card panel" style={{display:'flex',alignItems:'center',gap:12,padding:'14px 16px'}}>
+          <div style={{width:36,height:36,borderRadius:10,background:'#EAFBF3',color:'var(--success)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><Icon name="checkCircle" size={18}/></div>
+          <div style={{fontSize:13,color:'var(--muted)'}}><strong style={{color:'var(--ink)'}}>{completed.size} lesson{completed.size>1?"s":""}</strong> completed this session — nice work.</div>
+        </div>
+      )}
+
+      <div className="card panel">
+        <h3>This week</h3>
+        <div className="week-chart">
+          {weekActivity.map((w,i)=>(
+            <div className="week-col" key={i}>
+              <div className={"week-bar"+(i===5?" today":"")} style={{height:`${w.v}%`}}/>
+              <div className="week-lbl">{w.d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card panel">
+        <h3>Learning by subject</h3>
+        {subjectLive.map(s=>(
+          <div className="subject-row" key={s.subject}>
+            <div className="subj-ring"><Ring size={40} stroke={4} pct={s.pct} color={s.color}/></div>
+            <div className="subj-info">
+              <div className="top"><span>{s.subject}</span><span>{s.hours}h</span></div>
+              <div className="bar-track"><div className="bar-fill" style={{width:s.pct+"%",background:s.color}}/></div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card panel">
+        <h3>Quiz results</h3>
+        {quizEntries.length===0 ? (
+          <div style={{fontSize:13,color:'var(--muted)'}}>No quizzes taken yet — finish a lesson in the feed to unlock one.</div>
+        ) : quizEntries.map(([vid,s])=>{
+          const v = videos.find(x=>x.id===Number(vid));
+          if(!v) return null;
+          const pct = Math.round((s.score/s.total)*100);
+          return (
+            <div className="subject-row" key={vid}>
+              <div className="subj-ring"><Ring size={40} stroke={4} pct={pct} color={pct>=70?"var(--success)":pct>=40?"var(--accent-dark)":"var(--danger)"}/></div>
+              <div className="subj-info">
+                <div className="top"><span style={{maxWidth:180,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{v.title}</span><span>{s.score}/{s.total}</span></div>
+                <div className="bar-track"><div className="bar-fill" style={{width:pct+"%",background:pct>=70?"var(--success)":pct>=40?"var(--accent-dark)":"var(--danger)"}}/></div>
+              </div>
+              <button className="ghost-btn" style={{padding:'8px 12px',fontSize:12,flexShrink:0}} onClick={()=>onOpenQuiz(v)}>Retake</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+const PlaylistsTab = ({toast}) => {
+  const [playlists,setPlaylists] = useState(initialPlaylists);
+  const addPlaylist = () => {
+    const name = prompt("Name your playlist (e.g. Finals Week Review)");
+    if(!name) return;
+    setPlaylists(p=>[...p,{id:Date.now(),name,exam:"Custom collection",seed:"pl"+Date.now(),videoIds:[]}]);
+    toast("Playlist created");
+  };
+  return (
+    <div>
+      {playlists.map(p=>(
+        <div className="card playlist-card" key={p.id}>
+          <div className="playlist-thumb" style={{backgroundImage:`url(https://picsum.photos/seed/${p.seed}/200/200)`}}>
+            <div className="count mono">{p.videoIds.length}</div>
+          </div>
+          <div className="playlist-info">
+            <h4>{p.name}</h4>
+            <p>{p.exam}</p>
+          </div>
+          <Icon name="chevronRight" size={18}/>
+        </div>
+      ))}
+      <button className="new-playlist-btn" onClick={addPlaylist}><Icon name="plus" size={16}/> New playlist</button>
+    </div>
+  );
+};
+
+const StudyCenter = ({bookmarked,toggleBookmark,toast,watchProgress,completed,quizScores,onOpenQuiz}) => {
+  const [tab,setTab] = useState("saved");
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1>Study Center</h1>
+        <p>Your saved lessons, progress, and exam playlists.</p>
+      </div>
+      <div className="tabs">
+        {["saved","progress","playlists"].map(t=>(
+          <button key={t} className={"tab"+(tab===t?" active":"")} onClick={()=>setTab(t)}>
+            {t==="saved"?"Saved":t==="progress"?"Progress":"Playlists"}
+          </button>
+        ))}
+      </div>
+      {tab==="saved" && <SavedTab bookmarked={bookmarked} toggleBookmark={toggleBookmark}/>}
+      {tab==="progress" && <ProgressTab watchProgress={watchProgress} completed={completed} quizScores={quizScores} onOpenQuiz={onOpenQuiz}/>}
+      {tab==="playlists" && <PlaylistsTab toast={toast}/>}
+    </div>
+  );
+};
+
+/* ---------------- UPLOAD ---------------- */
+const UploadPage = ({toast}) => {
+  const [step,setStep] = useState(1);
+  const [file,setFile] = useState(null);
+  const [form,setForm] = useState({title:"",subject:"",grade:"",description:""});
+  const set = (k,v)=>setForm(f=>({...f,[k]:v}));
+  const canNext1 = !!file;
+  const canNext2 = form.title.trim() && form.subject && form.grade;
+
+  const reset = () => { setStep(1); setFile(null); setForm({title:"",subject:"",grade:"",description:""}); };
+
+  return (
+    <div className="page">
+      <div className="page-header">
+        <h1>Upload a lesson</h1>
+        <p>Share a short lesson with the StudyScroll community.</p>
+      </div>
+
+      {step<4 && (
+        <div className="stepper">
+          {[1,2,3].map(n=>(
+            <React.Fragment key={n}>
+              <div className={"step-dot"+(step>n?" done":step===n?" current":"")}>{step>n?<Icon name="checkCircle" size={13}/>:n}</div>
+              {n<3 && <div className={"step-line"+(step>n?" done":"")}/>}
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+
+      {step===1 && (
+        <div>
+          <label className="dropzone-label" style={{display:'block',fontSize:12.5,fontWeight:600,color:'var(--muted)',marginBottom:9}}>Video file</label>
+          <label className={"dropzone"+(file?" filled":"")}>
+            <input type="file" accept="video/*" onChange={e=>{ if(e.target.files[0]) setFile(e.target.files[0]); }}/>
+            <div className="dz-icon"><Icon name={file?"checkCircle":"fileVideo"} size={22}/></div>
+            {file ? (
+              <div><strong>{file.name}</strong><div style={{fontSize:11.5,marginTop:3}}>Ready to upload — tap Next</div></div>
+            ) : (
+              <div><strong>Tap to choose a video</strong><div style={{fontSize:11.5,marginTop:3}}>MP4 or MOV, up to 5 minutes</div></div>
+            )}
+          </label>
+          <div className="btn-row">
+            <button className="primary-btn" disabled={!canNext1} onClick={()=>setStep(2)}>Next</button>
+          </div>
+        </div>
+      )}
+
+      {step===2 && (
+        <div>
+          <div className="form-group">
+            <label>Title</label>
+            <input type="text" placeholder="e.g. Why negative × negative = positive" value={form.title} onChange={e=>set("title",e.target.value)}/>
+          </div>
+          <div className="form-group">
+            <label>Subject</label>
+            <div className="chip-select">
+              {subjectOptions.map(s=>(
+                <button key={s} className={"chip-opt"+(form.subject===s?" active":"")} onClick={()=>set("subject",s)}>{s}</button>
+              ))}
+            </div>
+          </div>
+          <div className="form-group">
+            <label>Grade level</label>
+            <div className="chip-select">
+              {gradeOptions.map(g=>(
+                <button key={g} className={"chip-opt"+(form.grade===g?" active":"")} onClick={()=>set("grade",g)}>{g}</button>
+              ))}
+            </div>
+          </div>
+          <div className="form-group">
+            <label>Description</label>
+            <textarea rows="3" placeholder="What will students learn in this lesson?" value={form.description} onChange={e=>set("description",e.target.value)}/>
+          </div>
+          <div className="btn-row">
+            <button className="ghost-btn" onClick={()=>setStep(1)}>Back</button>
+            <button className="primary-btn" disabled={!canNext2} onClick={()=>setStep(3)}>Review</button>
+          </div>
+        </div>
+      )}
+
+      {step===3 && (
+        <div>
+          <div className="card review-card">
+            <div className="review-thumb" style={{backgroundImage:`url(https://picsum.photos/seed/${encodeURIComponent(form.title)}/200/280)`}}/>
+            <div className="review-info">
+              <h4>{form.title}</h4>
+              <div style={{fontSize:12.5,color:'var(--muted)'}}>{file && file.name}</div>
+              <div className="tags">
+                <span className="tag">{form.subject}</span>
+                <span className="tag">{form.grade}</span>
+              </div>
+            </div>
+          </div>
+          <p style={{fontSize:13,color:'var(--muted)',lineHeight:1.6,marginTop:14}}>{form.description || "No description added."}</p>
+          <div className="btn-row">
+            <button className="ghost-btn" onClick={()=>setStep(2)}>Back</button>
+            <button className="primary-btn" onClick={()=>{setStep(4);toast("Lesson published!");}}>Publish lesson</button>
+          </div>
+        </div>
+      )}
+
+      {step===4 && (
+        <div className="success-box">
+          <div className="success-icon"><Icon name="checkCircle" size={30}/></div>
+          <h3 style={{margin:'0 0 8px 0'}}>Lesson published</h3>
+          <p style={{color:'var(--muted)',fontSize:13.5,margin:'0 0 24px 0'}}>Your video is now live on the feed for students to discover.</p>
+          <button className="primary-btn" onClick={reset}>Upload another</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- PROFILE ---------------- */
+const ProfilePage = ({toast}) => {
+  const [editing,setEditing] = useState(false);
+  const [tags,setTags] = useState(["Math","STEM","Robotics"]);
+  const [bio,setBio] = useState("Grade 11 student. Aspiring engineer. Learning in public, one lesson at a time.");
+  const [name,setName] = useState("Jordan Alvarez");
+  const removeTag = (t)=>setTags(tags.filter(x=>x!==t));
+  const addTag = () => {
+    const t = prompt("Add an expertise tag");
+    if(t) setTags([...tags,t]);
+  };
+  const myVideos = videos.slice(0,3);
+
+  return (
+    <div className="page">
+      <div className="profile-header">
+        <div className="profile-avatar-wrap">
+          <img src="https://i.pravatar.cc/150?img=68" alt="You"/>
+          {editing && <div className="edit-badge"><Icon name="edit" size={13}/></div>}
+        </div>
+        {editing ? (
+          <input value={name} onChange={e=>setName(e.target.value)} style={{textAlign:'center',fontFamily:"'Space Grotesk',sans-serif",fontWeight:700,fontSize:19,border:'1.5px solid var(--border)',borderRadius:10,padding:'6px 10px',marginBottom:6}}/>
+        ) : <h2>{name}</h2>}
+
+        {editing ? (
+          <textarea rows="2" value={bio} onChange={e=>setBio(e.target.value)} style={{width:'100%',maxWidth:320,textAlign:'center',fontSize:13,border:'1.5px solid var(--border)',borderRadius:10,padding:8,margin:'0 auto 12px auto',display:'block'}}/>
+        ) : <p className="bio">{bio}</p>}
+
+        <div className="tag-row">
+          {tags.map(t=>(
+            <span className="tag" key={t}>{t}{editing && <button onClick={()=>removeTag(t)}><Icon name="x" size={11}/></button>}</span>
+          ))}
+          {editing && <button className="add-tag-btn" onClick={addTag}>+ Add</button>}
+        </div>
+
+        <div className="profile-stats">
+          <div className="p-stat"><div className="n">12</div><div className="l">Videos uploaded</div></div>
+          <div className="p-stat"><div className="n">62.4</div><div className="l">Hours learned</div></div>
+          <div className="p-stat"><div className="n">3</div><div className="l">Playlists</div></div>
+        </div>
+
+        <button className="edit-profile-btn" onClick={()=>{ if(editing) toast("Profile updated"); setEditing(!editing);}}>
+          <Icon name="edit" size={14}/> {editing?"Save profile":"Edit profile"}
+        </button>
+      </div>
+
+      <div className="section-title"><Icon name="film" size={16}/> Your lessons</div>
+      <div className="uploaded-grid">
+        {myVideos.map(v=>(
+          <div key={v.id} className="uploaded-thumb" style={{backgroundImage:`url(${v.thumb})`}}>
+            <div className="views mono">{v.likes>1000?(v.likes/1000).toFixed(1)+"k":v.likes} ❤</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ---------------- APP SHELL ---------------- */
+const NAV = [
+  {key:"home",label:"Home",icon:"home"},
+  {key:"study",label:"Study",icon:"study"},
+  {key:"upload",label:"Upload",icon:"upload"},
+  {key:"profile",label:"Profile",icon:"user"},
+];
+
+const App = () => {
+  const [page,setPage] = useState("home");
+  const [liked,setLiked] = useState(new Set());
+  const [bookmarked,setBookmarked] = useState(new Set([1,3]));
+  const [teacher,setTeacher] = useState(null);
+  const [watchProgress,setWatchProgress] = useState({});
+  const [completed,setCompleted] = useState(new Set());
+  const [quizVideo,setQuizVideo] = useState(null);
+  const [quizScores,setQuizScores] = useState({}); // {videoId:{score,total}}
+  const [toastNode,toast] = useToast();
+
+  const toggleLike = (id) => setLiked(s=>{ const n=new Set(s); n.has(id)?n.delete(id):(n.add(id),toast("Nice! Progress saved")); return n; });
+  const toggleBookmark = (id) => setBookmarked(s=>{ const n=new Set(s); if(n.has(id)){n.delete(id);toast("Removed from Saved");} else {n.add(id);toast("Saved to Study Center");} return n; });
+
+  const onProgress = (id, pct) => {
+    setWatchProgress(p=> pct > (p[id]||0) ? {...p, [id]:pct} : p);
+    if(pct>=90 && !completed.has(id)){
+      setCompleted(c=>{ const n=new Set(c); n.add(id); return n; });
+      toast("Lesson marked as watched ✓");
+    }
+  };
+
+  const onQuizFinish = (videoId, score, total) => {
+    setQuizScores(s=>({...s, [videoId]:{score,total}}));
+  };
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark"><Icon name="grad" size={18} strokeWidth={2} /></div>
+          <span className="brand-name display">StudyScroll</span>
+        </div>
+        {NAV.map(n=>(
+          <button key={n.key} className={"nav-item"+(page===n.key?" active":"")} onClick={()=>setPage(n.key)}>
+            <Icon name={n.icon} size={18}/> {n.label}
+          </button>
+        ))}
+        <button className="sidebar-upload" onClick={()=>setPage("upload")}><Icon name="plus" size={15}/> New lesson</button>
+        <div className="sidebar-footer">StudyScroll prototype<br/>© 2026 — mock data</div>
+      </aside>
+
+      <div className="main-col">
+        {page!=="home" && (
+          <div className="topbar">
+            <span className="topbar-title display">{NAV.find(n=>n.key===page)?.label}</span>
+            <div className="brand-mobile" style={{display:'flex',alignItems:'center',gap:6}}>
+              <div className="brand-mark" style={{width:26,height:26,borderRadius:8}}><Icon name="grad" size={13}/></div>
+            </div>
+          </div>
+        )}
+
+        {page==="home" && <HomeFeed liked={liked} bookmarked={bookmarked} toggleLike={toggleLike} toggleBookmark={toggleBookmark} openTeacher={setTeacher} watchProgress={watchProgress} onProgress={onProgress} completed={completed} onOpenQuiz={setQuizVideo} quizScores={quizScores}/>}
+        {page==="study" && <StudyCenter bookmarked={bookmarked} toggleBookmark={toggleBookmark} toast={toast} watchProgress={watchProgress} completed={completed} quizScores={quizScores} onOpenQuiz={setQuizVideo}/>}
+        {page==="upload" && <UploadPage toast={toast}/>}
+        {page==="profile" && <ProfilePage toast={toast}/>}
+      </div>
+
+      <nav className="bottom-nav">
+        {NAV.map(n=>(
+          n.key==="upload" ? (
+            <button key={n.key} className="bn-item" onClick={()=>setPage("upload")}>
+              <div className="bn-upload"><Icon name="plus" size={20}/></div>
+            </button>
+          ) : (
+            <button key={n.key} className={"bn-item"+(page===n.key?" active":"")} onClick={()=>setPage(n.key)}>
+              <Icon name={n.icon} size={20}/>
+              {n.label}
+            </button>
+          )
+        ))}
+      </nav>
+
+      <TeacherModal teacher={teacher} onClose={()=>setTeacher(null)} toast={toast}/>
+      <QuizModal video={quizVideo} onClose={()=>setQuizVideo(null)} onFinish={onQuizFinish} toast={toast}/>
+      {toastNode}
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
